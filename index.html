@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Complementos Verbales · Juego</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0D0F1A;
+    --surface: #151829;
+    --surface2: #1E2240;
+    --border: #2A3058;
+    --accent: #4F8EF7;
+    --accent2: #F7C948;
+    --accent3: #5ECFA8;
+    --accent4: #F76F8E;
+    --text: #E8ECFF;
+    --text2: #8892BF;
+    --correct: #5ECFA8;
+    --wrong: #F76F8E;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 15%, rgba(255,255,255,.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 70%, rgba(255,255,255,.18) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 55%, rgba(255,255,255,.25) 0%, transparent 100%),
+      radial-gradient(2px 2px at 60% 45%, rgba(79,142,247,.35) 0%, transparent 100%),
+      radial-gradient(2px 2px at 30% 60%, rgba(94,207,168,.25) 0%, transparent 100%);
+    pointer-events: none; z-index: 0;
+  }
+  .wrapper { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* HEADER */
+  header { text-align: center; padding: 2.5rem 0 2rem; }
+  .logo-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: #0D0F1A; font-family: var(--font-head); font-size: .7rem; font-weight: 800;
+    letter-spacing: .15em; text-transform: uppercase; padding: .3rem .9rem;
+    border-radius: 99px; margin-bottom: 1rem;
+  }
+  h1 {
+    font-family: var(--font-head); font-size: clamp(2rem,6vw,3.2rem); font-weight: 800; line-height: 1.05;
+    background: linear-gradient(135deg, var(--text) 40%, var(--accent) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .subtitle { color: var(--text2); font-size: .95rem; margin-top: .5rem; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: .5rem; margin: 1.8rem 0 1.5rem;
+    background: var(--surface); border: 1px solid var(--border); padding: .35rem; border-radius: 14px;
+  }
+  .tab {
+    flex: 1; padding: .65rem 1rem; border: none; border-radius: 10px;
+    background: transparent; color: var(--text2); font-family: var(--font-head);
+    font-size: .88rem; font-weight: 700; cursor: pointer; transition: all .25s; letter-spacing: .03em;
+  }
+  .tab.active { background: linear-gradient(135deg, var(--accent), #2C6FD1); color: #fff; box-shadow: 0 4px 18px rgba(79,142,247,.4); }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* PANELS */
+  .panel { display: none; animation: fadeUp .35s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ═══ TEORÍA — Flashcards ═══ */
+  .theory-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; flex-wrap: wrap; gap: .8rem; }
+  .theory-header h2 { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; }
+  .theory-header p { font-size: .81rem; color: var(--text2); margin-top: .15rem; }
+  .th-nav { display: flex; align-items: center; gap: .6rem; }
+  .th-nav button {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 1rem; width: 36px; height: 36px; cursor: pointer;
+    transition: all .2s; display: flex; align-items: center; justify-content: center;
+  }
+  .th-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .th-counter { font-family: var(--font-head); font-size: .82rem; color: var(--text2); min-width: 50px; text-align: center; }
+
+  /* Topic pills */
+  .topic-filter { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
+  .topic-pill {
+    padding: .28rem .8rem; border-radius: 99px; font-size: .73rem; font-weight: 600;
+    border: 1.5px solid var(--border); color: var(--text2); cursor: pointer; transition: all .2s; background: transparent;
+  }
+  .topic-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,.1); }
+
+  /* Progress dots */
+  .progress-dots { display: flex; gap: .35rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.1rem; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border); transition: all .3s; cursor: pointer; }
+  .dot.current { background: var(--accent); transform: scale(1.4); }
+  .dot.known   { background: var(--correct); }
+  .dot.unknown { background: var(--wrong); }
+
+  /* Flashcard */
+  .flashcard-scene { perspective: 1200px; margin-bottom: 1rem; }
+  .flashcard {
+    position: relative; width: 100%; min-height: 210px;
+    transform-style: preserve-3d; transition: transform .55s cubic-bezier(.4,0,.2,1);
+    border-radius: 20px; cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0; border-radius: 20px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 2rem; border: 1px solid var(--border);
+    min-height: 210px;
+  }
+  .card-front { background: var(--surface); }
+  .card-back  { background: var(--surface2); transform: rotateY(180deg); border-color: var(--accent); }
+
+  .card-tag { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--text2); margin-bottom: .9rem; display: flex; align-items: center; gap: .5rem; }
+  .card-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .card-question { font-family: var(--font-head); font-size: 1.15rem; font-weight: 700; line-height: 1.4; color: var(--text); margin-bottom: .8rem; }
+  .card-hint { font-size: .79rem; color: var(--text2); margin-top: auto; }
+  .card-answer-label { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--accent3); margin-bottom: .65rem; display: flex; align-items: center; gap: .5rem; }
+  .card-answer-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); }
+  .card-answer { font-size: .94rem; line-height: 1.7; color: var(--text); }
+  .card-answer strong { color: var(--accent2); }
+  .card-answer em { color: var(--accent3); font-style: normal; font-weight: 600; }
+
+  /* Self-check */
+  .self-check { display: flex; gap: .6rem; margin-top: .9rem; flex-wrap: wrap; }
+  .check-btn { padding: .5rem 1.2rem; border-radius: 99px; border: 1.5px solid; font-family: var(--font-body); font-size: .83rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .check-ok   { border-color: var(--correct); color: var(--correct); background: rgba(94,207,168,.08); }
+  .check-ok:hover   { background: rgba(94,207,168,.2); }
+  .check-fail { border-color: var(--wrong);   color: var(--wrong);   background: rgba(247,111,142,.08); }
+  .check-fail:hover { background: rgba(247,111,142,.2); }
+
+  /* ═══ PRÁCTICA ═══ */
+  .score-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: .8rem 1.2rem; margin-bottom: 1.5rem; font-size: .88rem; gap: .8rem;
+  }
+  .score-val { font-family: var(--font-head); font-weight: 800; font-size: 1.3rem; color: var(--accent2); }
+  .lives { letter-spacing: .15em; }
+  .progress-wrap { flex: 1; }
+  .progress-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent3)); border-radius: 99px; transition: width .5s ease; }
+  .progress-label { font-size: .72rem; color: var(--text2); text-align: right; margin-top: .25rem; }
+  .info-label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--text2); margin-bottom: .15rem; }
+
+  .question-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem; margin-bottom: 1.2rem; position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: -60px; right: -60px; width: 160px; height: 160px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(79,142,247,.1) 0%, transparent 70%); pointer-events: none;
+  }
+  .q-type-badge { display: inline-flex; align-items: center; gap: .4rem; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--text2); margin-bottom: 1rem; }
+  .q-type-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .question-text { font-size: 1.08rem; line-height: 1.7; margin-bottom: .6rem; }
+  .underline-hint { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--accent2); font-weight: 600; color: var(--accent2); }
+  .question-note { font-size: .8rem; color: var(--text2); margin-bottom: 1.5rem; font-style: italic; }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+  @media(max-width:480px){ .options-grid { grid-template-columns: 1fr; } }
+  .option-btn {
+    background: var(--surface2); border: 1.5px solid var(--border); border-radius: 12px;
+    padding: .85rem 1.1rem; color: var(--text); font-family: var(--font-body); font-size: .9rem;
+    cursor: pointer; text-align: left; transition: all .2s;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(79,142,247,.1); transform: translateY(-1px); }
+  .option-btn.correct { border-color: var(--correct); background: rgba(94,207,168,.15); color: var(--correct); }
+  .option-btn.wrong   { border-color: var(--wrong);   background: rgba(247,111,142,.12); color: var(--wrong); }
+  .option-btn:disabled { cursor: default; transform: none; }
+
+  .feedback-box { border-radius: 14px; padding: 1rem 1.3rem; margin-top: 1rem; font-size: .88rem; line-height: 1.6; display: none; animation: fadeUp .25s ease; }
+  .feedback-box.show { display: block; }
+  .feedback-box.ok   { background: rgba(94,207,168,.1);  border: 1px solid rgba(94,207,168,.3);  color: var(--correct); }
+  .feedback-box.fail { background: rgba(247,111,142,.1); border: 1px solid rgba(247,111,142,.3); color: var(--wrong); }
+  .feedback-box strong { display: block; margin-bottom: .3rem; font-size: .95rem; }
+
+  .next-btn {
+    display: block; margin: 1.3rem auto 0; padding: .85rem 2.5rem;
+    background: linear-gradient(135deg, var(--accent), #2C6FD1);
+    border: none; border-radius: 12px; color: #fff; font-family: var(--font-head);
+    font-size: .95rem; font-weight: 700; cursor: pointer; transition: all .2s;
+    letter-spacing: .04em; box-shadow: 0 6px 22px rgba(79,142,247,.35);
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(79,142,247,.45); }
+  .next-btn:disabled { opacity: .5; cursor: default; transform: none; }
+
+  .result-screen {
+    text-align: center; padding: 3rem 2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; display: none; animation: fadeUp .4s ease;
+  }
+  .result-screen.show { display: block; }
+  .result-emoji { font-size: 4rem; margin-bottom: 1rem; }
+  .result-score {
+    font-family: var(--font-head); font-size: 3.5rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: .3rem;
+  }
+  .result-msg { color: var(--text2); font-size: 1rem; margin-bottom: 2rem; }
+  .restart-btn {
+    padding: .9rem 2.8rem;
+    background: linear-gradient(135deg, var(--accent2), #D4A020);
+    border: none; border-radius: 12px; color: #0D0F1A; font-family: var(--font-head);
+    font-size: 1rem; font-weight: 800; cursor: pointer; letter-spacing: .05em;
+    transition: all .2s; box-shadow: 0 6px 22px rgba(247,201,72,.35);
+  }
+  .restart-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(247,201,72,.5); }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo-tag">🎮 Sintaxis Española</div>
+    <h1>Complementos<br>Verbales</h1>
+    <p class="subtitle">Estudia con tarjetas · Pon a prueba tus conocimientos</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('teoria')">📖 Teoría</button>
+    <button class="tab" onclick="switchTab('practica')">⚡ Práctica</button>
+  </div>
+
+  <!-- ════════ TEORÍA ════════ -->
+  <div id="panel-teoria" class="panel active">
+
+    <div class="theory-header">
+      <div>
+        <h2>Tarjetas de teoría</h2>
+        <p>Toca la tarjeta para ver la respuesta · Márcala como aprendida o para repasar</p>
+      </div>
+      <div class="th-nav">
+        <button onclick="prevCard()">←</button>
+        <span class="th-counter" id="th-counter">1 / 18</span>
+        <button onclick="nextCard()">→</button>
+      </div>
+    </div>
+
+    <div class="topic-filter" id="topic-filter"></div>
+    <div class="progress-dots" id="progress-dots"></div>
+
+    <div class="flashcard-scene">
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="card-face card-front" id="card-front"></div>
+        <div class="card-face card-back"  id="card-back"></div>
+      </div>
+    </div>
+
+    <div id="self-check-area" style="display:none">
+      <div class="self-check">
+        <button class="check-btn check-ok"   onclick="markCard(true)">✅ Lo sabía</button>
+        <button class="check-btn check-fail" onclick="markCard(false)">🔁 Repasar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ PRÁCTICA ════════ -->
+  <div id="panel-practica" class="panel">
+    <div class="score-bar">
+      <div>
+        <div class="info-label">Puntos</div>
+        <div class="score-val" id="score-display">0</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+        <div class="progress-label" id="prog-label">Pregunta 1 / 14</div>
+      </div>
+      <div>
+        <div class="info-label">Vidas</div>
+        <div class="lives" id="lives-display">❤️❤️❤️</div>
+      </div>
+    </div>
+    <div id="quiz-area"></div>
+    <div id="result-area" class="result-screen">
+      <div class="result-emoji" id="res-emoji">🎉</div>
+      <div class="result-score" id="res-score">10/14</div>
+      <div class="result-msg" id="res-msg">¡Excelente trabajo!</div>
+      <button class="restart-btn" onclick="startQuiz()">🔄 Jugar de nuevo</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// ══════════════ FLASHCARDS ══════════════
+const FLASHCARDS = [
+  { topic:'Tipos de oración', q:'¿Qué diferencia hay entre una oración predicativa y una copulativa?', a:'Las <strong>predicativas</strong> tienen un verbo con significado pleno (correr, comer…). Las <strong>copulativas</strong> usan <em>ser / estar / parecer</em> como enlace entre el sujeto y un atributo.' },
+  { topic:'Tipos de oración', q:'¿Qué es una oración transitiva? Pon un ejemplo.', a:'Una oración <strong>transitiva</strong> lleva Complemento Directo: la acción recae sobre un objeto. Ej.: <em>"María compró <strong>un libro</strong>"</em>.' },
+  { topic:'Tipos de oración', q:'¿Qué son los complementos argumentales y cuáles son?', a:'Son los que el verbo <strong>exige</strong> para que la oración sea completa: <em>CD, CI y CR</em>. Sin ellos la oración queda incompleta o agramatical.' },
+  { topic:'Tipos de oración', q:'¿Qué diferencia hay entre un complemento argumental y un adjunto?', a:'Los <strong>argumentales</strong> (CD, CI, CR) son exigidos por el verbo. Los <strong>adjuntos</strong> (CC, C. Agente, C. Predicativo) son opcionales: la oración sigue siendo correcta sin ellos.' },
+  { topic:'CD', q:'¿Qué sintagma forma el Complemento Directo y cuándo lleva preposición?', a:'Normalmente un <strong>SN sin preposición</strong>. Lleva <em>a</em> con seres animados: <em>"Vi <strong>a</strong> María"</em>. Para objetos inanimados, sin preposición: <em>"Compré <strong>el libro</strong>"</em>.' },
+  { topic:'CD', q:'¿Por qué pronombres se sustituye el CD?', a:'Por <strong>lo, la, los, las</strong> según género y número.<br><em>"Lo compré"</em> (= el libro) · <em>"La llamé"</em> (= a María) · <em>"Los vi"</em> (= a ellos).' },
+  { topic:'CD', q:'¿Qué prueba de la voz pasiva confirma que un sintagma es CD?', a:'Al pasar a voz pasiva, el CD se convierte en <strong>sujeto paciente</strong>:<br><em>"Compré el libro"</em> → <em>"<strong>El libro</strong> fue comprado por mí"</em>.' },
+  { topic:'CI', q:'¿Qué preposición introduce el CI y qué expresa?', a:'Siempre <strong>a</strong> (destinatario) o <strong>para</strong> (beneficiario). Expresa el ser animado que recibe el beneficio, perjuicio o resultado de la acción.' },
+  { topic:'CI', q:'¿Por qué pronombres se sustituye el CI? ¿Qué ocurre ante un CD de 3.ª persona?', a:'Por <strong>le / les</strong>. Cuando aparece junto a <em>lo/la/los/las</em>, cambia a <strong>se</strong>:<br><em>"Se lo di"</em> (= le di algo a él).' },
+  { topic:'CI', q:'¿Por qué el CI no puede convertirse en sujeto en la voz pasiva?', a:'Porque la transformación pasiva solo promueve el <strong>CD</strong> a sujeto. El CI sigue siendo CI o desaparece.' },
+  { topic:'CR', q:'¿Qué distingue al Complemento de Régimen del CC?', a:'En el CR la <strong>preposición es fija y exigida léxicamente por el verbo</strong> (no se puede cambiar ni suprimir). En el CC la preposición es libre y el complemento es prescindible.' },
+  { topic:'CR', q:'¿Cómo se detecta un CR? ¿Con qué se sustituye?', a:'Se pregunta con <strong>prep. + qué/quién</strong>: <em>"¿De qué habla?"</em>. Y se sustituye por <strong>prep. + ello</strong>: <em>"Habla de ello"</em>.' },
+  { topic:'CR', q:'Da tres verbos con su preposición de régimen.', a:'<em>hablar <strong>de</strong></em> · <em>pensar <strong>en</strong></em> · <em>soñar <strong>con</strong></em> · <em>confiar <strong>en</strong></em> · <em>depender <strong>de</strong></em> · <em>insistir <strong>en</strong></em>.' },
+  { topic:'CC', q:'¿Qué tipos de Complemento Circunstancial existen? ¿Es argumental?', a:'Es siempre <strong>adjunto</strong> (prescindible). Tipos: <em>Lugar · Tiempo · Modo · Causa · Finalidad · Compañía · Instrumento…</em> Se puede mover libremente en la oración.' },
+  { topic:'C. Agente', q:'¿En qué tipo de oración aparece el C. Agente y con qué preposición?', a:'Solo en <strong>oraciones pasivas perifrásticas</strong> (ser + participio). Siempre con <strong>por</strong>:<br><em>"El libro fue escrito <strong>por Cervantes</strong>"</em>.' },
+  { topic:'C. Agente', q:'¿Qué función tiene el C. Agente en la oración activa equivalente?', a:'Es el <strong>sujeto</strong> de la oración activa:<br><em>"El poema fue leído <strong>por Ana</strong>"</em> → <em>"<strong>Ana</strong> leyó el poema"</em>.' },
+  { topic:'C. Predicativo', q:'¿Qué diferencia al C. Predicativo del Atributo?', a:'El <strong>Atributo</strong> va con verbos <em>copulativos</em> (ser/estar/parecer). El <strong>C. Predicativo</strong> va con verbos <em>predicativos</em> y concuerda en género/número con el sujeto o el CD.' },
+  { topic:'C. Predicativo', q:'¿Cuándo el C. Predicativo modifica al CD? Pon un ejemplo.', a:'Cuando concuerda con el <strong>CD</strong>:<br><em>"Encontré a María <strong>triste</strong>"</em> — <em>triste</em> concuerda con <em>María</em> (CD), no con el sujeto.' },
+];
+
+const TOPICS = [...new Set(FLASHCARDS.map(c => c.topic))];
+let activeTopics = new Set(TOPICS);
+let filteredCards = [...FLASHCARDS];
+let cardIndex = 0;
+let cardStates = {};
+let isFlipped = false;
+
+function buildTopicFilter() {
+  document.getElementById('topic-filter').innerHTML = TOPICS.map(t =>
+    `<button class="topic-pill active" data-topic="${t}" onclick="toggleTopic(this,'${t}')">${t}</button>`
+  ).join('');
+}
+
+function toggleTopic(btn, topic) {
+  if (activeTopics.has(topic)) {
+    if (activeTopics.size === 1) return;
+    activeTopics.delete(topic);
+    btn.classList.remove('active');
+  } else {
+    activeTopics.add(topic);
+    btn.classList.add('active');
+  }
+  filteredCards = FLASHCARDS.filter(c => activeTopics.has(c.topic));
+  cardIndex = 0; cardStates = {};
+  showCard(); buildDots();
+}
+
+function buildDots() {
+  document.getElementById('progress-dots').innerHTML = filteredCards.map((_, i) => {
+    const st = cardStates[i];
+    const cls = i === cardIndex ? 'dot current' : st === true ? 'dot known' : st === false ? 'dot unknown' : 'dot';
+    return `<div class="${cls}" onclick="jumpCard(${i})"></div>`;
+  }).join('');
+}
+
+function jumpCard(i) { cardIndex = i; showCard(); }
+
+function showCard() {
+  const card = filteredCards[cardIndex];
+  isFlipped = false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('self-check-area').style.display = 'none';
+  document.getElementById('card-front').innerHTML = `
+    <div class="card-tag"><div class="card-tag-dot"></div>${card.topic}</div>
+    <div class="card-question">${card.q}</div>
+    <div class="card-hint">👆 Toca para ver la respuesta</div>
+  `;
+  document.getElementById('card-back').innerHTML = `
+    <div class="card-answer-label"><div class="card-answer-dot"></div>Respuesta</div>
+    <div class="card-answer">${card.a}</div>
+  `;
+  document.getElementById('th-counter').textContent = `${cardIndex + 1} / ${filteredCards.length}`;
+
+  // Adjust height
+  setTimeout(() => {
+    const f = document.getElementById('card-front');
+    const b = document.getElementById('card-back');
+    const h = Math.max(f.scrollHeight, b.scrollHeight, 210);
+    const fc = document.getElementById('flashcard');
+    fc.style.minHeight = h + 'px';
+    document.querySelector('.flashcard-scene').style.minHeight = (h + 4) + 'px';
+  }, 40);
+
+  buildDots();
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped', isFlipped);
+  document.getElementById('self-check-area').style.display = isFlipped ? 'block' : 'none';
+}
+
+function markCard(known) { cardStates[cardIndex] = known; buildDots(); nextCard(); }
+function nextCard() { cardIndex = (cardIndex + 1) % filteredCards.length; showCard(); }
+function prevCard() { cardIndex = (cardIndex - 1 + filteredCards.length) % filteredCards.length; showCard(); }
+
+// ══════════════ QUIZ ══════════════
+const QUESTIONS = [
+  { type:'id',     q:'Ayer compré <span class="underline-hint">un libro de gramática</span> en la librería.',        hint:'¿Qué compré? Sin preposición.',                               correct:'CD',           opts:['CD','CI','CC','CR'] },
+  { type:'id',     q:'Envié <span class="underline-hint">a mis amigos</span> una postal desde Roma.',               hint:'¿A quién envié algo? Con "a", seres animados.',               correct:'CI',           opts:['CI','CD','C. Agente','CC'] },
+  { type:'id',     q:'El cuadro fue pintado <span class="underline-hint">por Velázquez</span>.',                    hint:'Oración en voz pasiva. ¿Quién realizó la acción?',            correct:'C. Agente',    opts:['C. Agente','CI','CC','CR'] },
+  { type:'id',     q:'Los atletas llegaron <span class="underline-hint">agotados</span> a la meta.',                hint:'Concuerda en género y número con el sujeto.',                 correct:'C. Predicativo',opts:['C. Predicativo','Atributo','CC','CD'] },
+  { type:'id',     q:'Habla siempre <span class="underline-hint">de sus problemas</span> con todo el mundo.',       hint:'"Hablar" exige "de". Prueba: ¿de qué habla?',                 correct:'CR',           opts:['CR','CC','CI','CD'] },
+  { type:'id',     q:'Vive <span class="underline-hint">en Madrid</span> desde hace años.',                         hint:'¿Dónde vive? Información accesoria de lugar.',                correct:'CC',           opts:['CC','CR','CD','CI'] },
+  { type:'id',     q:'¿Has visto <span class="underline-hint">a tu hermana</span> hoy?',                           hint:'Ser animado, con "a". ¿Qué/a quién ves?',                     correct:'CD',           opts:['CD','CI','CC','CR'] },
+  { type:'id',     q:'Confían plenamente <span class="underline-hint">en su entrenador</span>.',                    hint:'"Confiar en" — preposición fija exigida por el verbo.',       correct:'CR',           opts:['CR','CC','CI','C. Agente'] },
+  { type:'id',     q:'La novela fue traducida <span class="underline-hint">por un escritor famoso</span>.',         hint:'Voz pasiva perifrástica.',                                    correct:'C. Agente',    opts:['C. Agente','CR','CI','CC'] },
+  { type:'id',     q:'Estudia <span class="underline-hint">por las noches</span> para los exámenes.',               hint:'¿Cuándo estudia? Información temporal prescindible.',         correct:'CC',           opts:['CC','CR','CI','C. Predicativo'] },
+  { type:'pron',   q:'¿Con qué pronombre sustituyes el CD en "Compré <u>el libro</u>"?',                           hint:'El libro = masc. singular.',                                 correct:'lo',           opts:['lo','le','la','les'] },
+  { type:'pron',   q:'¿Con qué pronombre sustituyes el CI en "Di flores <u>a mis padres</u>"?',                    hint:'a mis padres = plural.',                                     correct:'les',          opts:['les','los','le','se'] },
+  { type:'pron',   q:'"Di el libro <u>a él</u>". Al añadir el CD "lo", ¿qué forma toma el CI?',                   hint:'Le + lo → ¿?',                                               correct:'se lo',        opts:['se lo','le lo','les lo','lo le'] },
+  { type:'teoria', q:'¿Qué tipo de oración es "El niño está cansado"?',                                            hint:'Fíjate en el verbo estar.',                                  correct:'Copulativa',   opts:['Copulativa','Transitiva','Intransitiva','Pasiva'] },
+];
+
+const EXPLIC = {
+  'CD':'El CD recibe directamente la acción. Sin prep. para objetos; con "a" para seres animados. Se sustituye por lo/la/los/las.',
+  'CI':'El CI indica el destinatario o beneficiario. Con "a" o "para". Se sustituye por le/les.',
+  'CR':'La preposición del CR es fija y exigida por el verbo. Prueba: prep. + qué. Se sustituye por prep. + ello.',
+  'CC':'El CC aporta información accesoria (lugar, tiempo, modo…). Es prescindible y móvil.',
+  'C. Agente':'Solo en voz pasiva perifrástica, con "por". Equivale al sujeto de la oración activa.',
+  'C. Predicativo':'Funciona como predicado del sujeto o del CD. Concuerda en género y número. Solo en oraciones predicativas.',
+  'Atributo':'El Atributo va con verbos copulativos (ser/estar/parecer). El C. Predicativo va con verbos predicativos.',
+  'lo':'"Lo" sustituye al CD masc. sg.: "Lo compré" (= el libro).',
+  'les':'"Les" sustituye al CI plural: "Les di flores" (= a mis padres).',
+  'se lo':'Le/les → se ante lo/la/los/las: "Se lo di" (= le di el libro a él).',
+  'Copulativa':'"Estar" es cópula. "Cansado" es el Atributo que describe al sujeto a través del verbo.',
+};
+
+const BADGE = { id:'Identifica el complemento subrayado', pron:'Pronombres clíticos', teoria:'Pregunta de teoría' };
+
+let qIndex=0, score=0, lives=3, shuffled=[];
+function shuffle(a){ return [...a].sort(()=>Math.random()-.5); }
+
+function startQuiz(){
+  qIndex=0; score=0; lives=3;
+  shuffled=shuffle(QUESTIONS);
+  document.getElementById('result-area').classList.remove('show');
+  document.getElementById('quiz-area').style.display='';
+  renderQuestion();
+}
+
+function renderQuestion(){
+  updateScoreBar();
+  const q=shuffled[qIndex];
+  const opts=shuffle(q.opts);
+  document.getElementById('quiz-area').innerHTML=`
+    <div class="question-card">
+      <div class="q-type-badge"><div class="q-type-dot"></div>${BADGE[q.type]}</div>
+      <div class="question-text">${q.q}</div>
+      <div class="question-note">${q.hint}</div>
+      <div class="options-grid">
+        ${opts.map(o=>`<button class="option-btn" onclick="selectAnswer(this,'${o}','${q.correct}')">${o}</button>`).join('')}
+      </div>
+      <div class="feedback-box" id="feedback"></div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()" disabled>
+      ${qIndex<shuffled.length-1?'Siguiente →':'Ver resultado'}
+    </button>
+  `;
+}
+
+function selectAnswer(btn,chosen,correct){
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('feedback');
+  if(chosen===correct){
+    btn.classList.add('correct'); score++;
+    fb.classList.add('show','ok');
+    fb.innerHTML=`<strong>✅ ¡Correcto!</strong>${EXPLIC[correct]||''}`;
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.option-btn').forEach(b=>{ if(b.textContent.trim()===correct) b.classList.add('correct'); });
+    lives--;
+    fb.classList.add('show','fail');
+    fb.innerHTML=`<strong>❌ Era: ${correct}</strong>${EXPLIC[correct]||''}`;
+  }
+  updateScoreBar();
+  document.getElementById('next-btn').disabled=false;
+}
+
+function nextQuestion(){
+  qIndex++;
+  if(lives<=0||qIndex>=shuffled.length){ showResult(); } else { renderQuestion(); }
+}
+
+function showResult(){
+  document.getElementById('quiz-area').style.display='none';
+  document.getElementById('result-area').classList.add('show');
+  const pct=score/shuffled.length;
+  const emoji=pct>=.9?'🏆':pct>=.7?'🎉':pct>=.5?'😊':'📚';
+  const msg=pct>=.9?'¡Dominas los complementos!':pct>=.7?'¡Muy buen nivel!':pct>=.5?'Bien, sigue practicando.':'Repasa las tarjetas de teoría e inténtalo de nuevo.';
+  document.getElementById('res-emoji').textContent=emoji;
+  document.getElementById('res-score').textContent=`${score}/${shuffled.length}`;
+  document.getElementById('res-msg').textContent=msg;
+}
+
+function updateScoreBar(){
+  document.getElementById('score-display').textContent=score;
+  document.getElementById('lives-display').textContent='❤️'.repeat(Math.max(lives,0))+'🖤'.repeat(Math.max(3-lives,0));
+  document.getElementById('prog-fill').style.width=(qIndex/shuffled.length*100)+'%';
+  document.getElementById('prog-label').textContent=`Pregunta ${Math.min(qIndex+1,shuffled.length)} / ${shuffled.length}`;
+}
+
+// TABS
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['teoria','practica'][i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+// INIT
+buildTopicFilter(); showCard(); buildDots(); startQuiz();
+</script>
+</body>
+</html>
